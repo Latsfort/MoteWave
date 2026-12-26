@@ -1,46 +1,59 @@
-# Installer MoteWave
+# Install MoteWave
 
-Télécharge l’APK ARM64 et l’archive de profils depuis [la publication GitHub](https://github.com/Latsfort/MoteWave/releases/latest). Sur l’AYN Thor, Android doit pouvoir exposer les entrées de la manette au relais. L’association Bluetooth seule ne suffit pas.
+[Français](installation.fr.md) · [Download the APK and Dolphin profiles](https://github.com/Latsfort/MoteWave/releases/latest)
 
-## Connecter une manette
+Install the ARM64 APK on Android 12 or later. MoteWave needs access to the Wii Remote input devices exposed by the Android kernel. The app uses French labels, shown in bold below alongside their English meanings.
 
-1. Ouvre MoteWave et autorise les appareils à proximité. Les notifications servent aux batteries et au contrôle du relais.
-2. Pour une nouvelle association, trouve l’adresse Bluetooth de **la console** dans les informations système Android. Dans **Connexion**, active le mode SYNC, saisis l’adresse et enregistre-la. Ne publie pas cette adresse.
-3. Appuie sur le bouton rouge SYNC de la Wiimote puis lance la recherche. Choisis la manette correspondante. Associe une seule manette à la fois. Une nouvelle association peut remplacer celle avec la Wii.
-4. Si les voyants s’éteignent après l’association, appuie sur A. Essaie **Écouter** ou sélectionne la manette dans les réglages Bluetooth si nécessaire.
-5. Connecte J1 avant J2. Pose les manettes à plat, bouton A visible. Touche **Démarrer** et attends trois secondes. Vérifie les appuis et les moteurs dans **Joueurs**.
+## Pair a Wii Remote
 
-## Configurer Dolphin
+1. Open MoteWave and allow Nearby Devices access. Enable notifications to see battery levels and control the relay.
+2. Find **your Android device’s Bluetooth address** in Android’s system information. In **Connexion** (Connection), enable SYNC mode, enter the address and tap **Enregistrer l’adresse** (Save address). Keep this address private.
+3. Press the remote’s red SYNC button. Tap **Ajouter une Wiimote** (Add a Wii Remote), start the scan and select your remote. Pair one remote at a time. Pairing may replace a previous connection to a Wii console.
+4. If the LEDs go out after pairing, press A. If necessary, tap **Écouter** (Listen) or select the remote in Android’s Bluetooth settings while the LEDs flash.
+5. Connect player 1 before player 2. Lay the remotes flat with the A buttons facing up. Open **Joueurs** (Players), tap **Démarrer** (Start) and wait three seconds. Check the buttons under **Test et calibrage** (Test and calibration). Tap **Vibrer** (Vibrate) to identify each remote.
 
-Sauvegarde le dossier utilisateur de Dolphin et quitte le jeu avant toute modification. Utilise l’import de profils de ta version ou copie les fichiers avec Dolphin fermé. Sur Android, l’accès au dossier utilisateur peut nécessiter un PC ou les outils d’import de Dolphin.
+## Set up Dolphin
 
-- Dans les réglages des sources de manettes, active le client DSU. Ajoute le serveur local nommé exactement `MoteWave`, hôte `127.0.0.1`, port UDP `26760`. L’exemple [DSUClient.ini](../dolphin/Config/DSUClient.ini) contient cette entrée. Conserve les autres serveurs en cas de configuration existante.
-- Les fichiers de profils se placent dans `Config/Profiles/Wiimote/` du répertoire utilisateur. Évite de remplacer le dossier Config en entier.
-- Dans les entrées Wii, choisis **Emulated Wii Remote** pour chaque place utilisée, puis **More Settings → Profiles**. Charge le numéro du joueur correspondant. Désactive les places inutilisées.
+Exit your game and back up Dolphin’s user folder. Use Dolphin’s profile import tools if available. If you copy files manually, close Dolphin first. Android may require a PC to access the user folder.
 
-| Profil | Quand le choisir |
+1. Enable the DSU client in Dolphin’s controller input settings. Name the server exactly `MoteWave`, set the host to `127.0.0.1` and use UDP port `26760`. The [sample DSUClient.ini](../dolphin/Config/DSUClient.ini) shows the entry. Preserve any existing servers.
+2. Extract the profile files into `Config/Profiles/Wiimote/` inside Dolphin’s user folder. Keep the rest of your existing configuration.
+3. In Wii Input, select **Emulated Wii Remote** for each active player, then **More Settings → Profiles**. Load a matching profile. J1 means player 1, J2 means player 2, and so on. Disable unused slots.
+
+| Profile | When to use it |
 | --- | --- |
-| J1 à J4 IR | La caméra voit deux points. Utilise une barre alimentée et vise son centre. |
-| J1 à J4 Gyro | MotionPlus disponible, sans caméra utilisable. |
-| J2 Visee | Réglage utilisé sur la seconde manette de test, deux axes inversés et gain réduit. |
-| J2 Calibrage MoteWave | Variante expérimentale sans second calibrage gyro par Dolphin. |
+| J1–J4 IR | The remote camera sees both points on a powered sensor bar. |
+| J1–J4 Gyro | MotionPlus is available and the camera cannot track the bar. |
+| J2 Visee | Both pointing axes need reversing and lower sensitivity, as on the second test remote. |
+| J2 Calibrage MoteWave | An experimental option that disables Dolphin’s second gyro calibration. |
 
-Le calibrage automatique de MoteWave suppose le profil **J2 Visee** pour J2. Si tu utilises un autre profil, vérifie le sens des axes dans le jeu. Les profils J1 et J2 de cette version utilisent les sorties moteur Android et le bouton DSU Touch Button pour le recentrage gyro. Les profils gyro J3 et J4 utilisent directement 1 + 2. Ces deux places supplémentaires n’ont été vérifiées qu’en simulation.
+MoteWave’s automatic axis calibration assumes **J2 Visee** for player 2. Check both directions in the game if you select another profile. The J1 and J2 profiles use Android motor outputs for rumble. Their gyro profiles use the DSU Touch Button signal to recenter. The J3 and J4 gyro profiles map **1 + 2** directly. Only simulated tests covered slots 3 and 4.
 
-## Calibrage facultatif
+## Calibrate a remote (optional)
 
-Choisis **Test et calibrage → Calibrer → Mesurer**. Laisse la manette immobile trois secondes. Pour chaque geste, repars à plat, touche **Mesurer**, puis fais le mouvement demandé. L’aperçu affiche le gyro ou la paire IR. A recentre l’aperçu gyro.
+Open **Test et calibrage → Calibrer → Mesurer** (Test and calibration → Calibrate → Measure). Hold the remote still for three seconds. Before each gesture, return to a level position, tap **Mesurer**, then follow the prompt.
 
-Pour ajuster la visée, place-toi à ta distance habituelle. Vise le centre puis les quatre coins dans l’ordre indiqué et presse A à chaque cible. Vérifie le résultat avant **Enregistrer**. **Fermer** annule les mesures en cours. **Retirer** supprime le calibrage et réactive les réglages manuels.
+| Prompt | Gesture |
+| --- | --- |
+| Lève la pointe | Raise the front of the remote. |
+| Tourne la pointe à droite | Point to the right. |
+| Incline le bord droit vers le bas | Roll the remote so its right edge moves down. |
 
-Le calibrage suit la manette si son identifiant Bluetooth est disponible. Les réglages manuels suivent la place. Dans Dolphin, vise le centre et maintiens 1 + 2 une seconde pour recentrer le pointeur gyro. Les touches sont également reçues par le jeu.
+Press A to recenter the gyro preview. To adjust pointing, stand at your usual playing distance and aim at the center, then at each corner in the order shown. Press A at each target.
 
-## Dépannage
+Check the preview before tapping **Enregistrer** (Save). **Fermer** (Close) cancels the current measurements. **Retirer** (Remove) clears the saved calibration and restores manual settings.
 
-- **Manette associée, aucun bouton** — Vérifie que le relais fonctionne. Si les tentatives de connexion échouent, sauvegarde le jeu et redémarre la console. Essaie de te reconnecter après le démarrage. Un pilote absent ou inaccessible peut empêcher toute utilisation.
-- **Sans IR** — La caméra n’a pas pu être ouverte. Recalibrer relance les essais. Essaie un profil gyro avec MotionPlus.
-- **Un seul point** — Vérifie l’alimentation de la barre, limite les reflets et essaie à environ deux mètres.
-- **Dérive** — Pose la manette quelques secondes, puis recentre-la. Dans Réglages, tu peux choisir un raccourci différent pour J1 et J2 ou désactiver la correction au repos.
-- **Vibration sur la mauvaise manette** — Quitte le jeu et reconnecte les Wiimotes dans l’ordre J1 puis J2. Les sorties de Dolphin suivent l’ordre des périphériques Android.
-- **Après une veille** — Le relais actif recherche les entrées à nouveau. Réveille la Wiimote avec A. Le système peut demander une reconnexion.
-- **Fin de partie** — Touche Arrêter pour libérer les boutons. Les autres applications locales peuvent interroger le relais pendant son activité.
+Calibration follows the remote when Android provides a stable Bluetooth identifier. Manual settings follow the player slot. In Dolphin, aim at the center and hold **1 + 2** for one second to recenter gyro pointing. The game also receives those button presses.
+
+## Troubleshooting
+
+| Symptom | What to try |
+| --- | --- |
+| Paired but no button input | Check that the relay is running. Save your game, restart Android and reconnect after startup. If Android blocks the input devices, pairing alone cannot make them available. |
+| **Sans IR** (No IR) | Tap **Recalibrer** (Recalibrate) to retry opening the camera. Use a gyro profile if MotionPlus is available. |
+| Only one IR point | Check sensor bar power, reduce reflections and try standing about two meters away. |
+| Pointer drift | Rest the remote for a few seconds, then recenter. In **Réglages** (Settings), you can change the recenter shortcut for J1 and J2 or disable drift correction. |
+| Wrong remote vibrates | Exit the game and reconnect player 1 before player 2. Dolphin follows Android’s device order. |
+| Remote stops responding after sleep | Press A to wake it. The relay checks for input devices again, but Android may require reconnection. |
+
+When you finish playing, tap **Arrêter** (Stop) to release the buttons. Other local apps can query the relay while it runs.
