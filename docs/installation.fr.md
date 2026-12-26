@@ -20,14 +20,9 @@ Sauvegarde le dossier utilisateur de Dolphin et quitte le jeu avant toute modifi
 - Les fichiers de profils se placent dans `Config/Profiles/Wiimote/` du répertoire utilisateur. Évite de remplacer le dossier Config en entier.
 - Dans les entrées Wii, choisis **Emulated Wii Remote** pour chaque place utilisée, puis **More Settings → Profiles**. Charge le numéro du joueur correspondant. Désactive les places inutilisées.
 
-| Profil | Quand le choisir |
-| --- | --- |
-| J1 à J4 IR | La caméra voit deux points. Utilise une barre alimentée et vise son centre. |
-| J1 à J4 Gyro | MotionPlus disponible, sans caméra utilisable. |
-| J2 Visee | Réglage utilisé sur la seconde manette de test, deux axes inversés et gain réduit. |
-| J2 Calibrage MoteWave | Variante expérimentale sans second calibrage gyro par Dolphin. |
+**Version 0.14** — Charge une fois le profil **MoteWave J1 Universal** pour J1 et le numéro correspondant pour chaque autre joueur. Change ensuite de visée dans **Joueurs → Visée**. Le mode automatique privilégie la barre IR, puis MotionPlus, puis l’inclinaison.
 
-Le calibrage automatique de MoteWave suppose le profil **J2 Visee** pour J2. Si tu utilises un autre profil, vérifie le sens des axes dans le jeu. Les profils J1 et J2 de cette version utilisent les sorties moteur Android et le bouton DSU Touch Button pour le recentrage gyro. Les profils gyro J3 et J4 utilisent directement 1 + 2. Ces deux places supplémentaires n’ont été vérifiées qu’en simulation.
+Choisis **Barre IR** pour une barre alimentée, **MotionPlus** pour viser sans barre, **Inclinaison** pour incliner la manette ou **Désactivée** pour conserver uniquement les boutons et les gestes. Le choix est mémorisé par identifiant de manette. J3 et J4 ont été testés en simulation.
 
 ## Calibrage facultatif
 
@@ -40,7 +35,7 @@ Le calibrage suit la manette si son identifiant Bluetooth est disponible. Les r�
 ## Dépannage
 
 - **Manette associée, aucun bouton** — Vérifie que le relais fonctionne. Si les tentatives de connexion échouent, sauvegarde le jeu et redémarre la console. Essaie de te reconnecter après le démarrage. Un pilote absent ou inaccessible peut empêcher toute utilisation.
-- **Sans IR** — La caméra n’a pas pu être ouverte. Recalibrer relance les essais. Essaie un profil gyro avec MotionPlus.
+- **Sans IR** — La caméra n’a pas pu être ouverte. Recalibrer relance les essais. Essaie le mode gyro avec MotionPlus.
 - **Un seul point** — Vérifie l’alimentation de la barre, limite les reflets et essaie à environ deux mètres.
 - **Dérive** — Pose la manette quelques secondes, puis recentre-la. Dans Réglages, tu peux choisir un raccourci différent pour J1 et J2 ou désactiver la correction au repos.
 - **Vibration sur la mauvaise manette** — Quitte le jeu et reconnecte les Wiimotes dans l’ordre J1 puis J2. Les sorties de Dolphin suivent l’ordre des périphériques Android.

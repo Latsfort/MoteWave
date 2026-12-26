@@ -50,13 +50,12 @@ class Test {
    if(Cal.direction(new float[]{1,4,30},2)!=1||Cal.direction(new float[]{-30,4,3},0)!=-1||Cal.direction(new float[]{20,25,0},0)!=0)throw new AssertionError();
    cal.signs=5;cal.cx=450;cal.cy=360;
    cal=Cal.read(cal.save());
-   if(cal==null||Cal.mapped(cal.signs,0)!=5||Cal.mapped(cal.signs,1)!=0||Cal.read("bad")!=null)throw new AssertionError();
-   cal.center(packet,new float[]{390,360,510,360});
-   if((packet[52]&255)!=113||(packet[54]&255)!=142||(packet[53]&255)!=128)throw new AssertionError();
+   if(cal==null||cal.signs!=5||Cal.read("bad")!=null||Cal.migrate(1)!=35)throw new AssertionError();
+   AimTest.run();
    for(int j=0;j<2;j++){
      Pad p=group[j];p.cal=cal;
      java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(p.data(0,3500000,1,0)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-     if(b.getFloat(88)!=(j==0?-10:10)||b.getFloat(92)!=(j==0?-10:10))throw new AssertionError();
+     if(b.getFloat(88)!=-10||b.getFloat(92)!=-10)throw new AssertionError();
      p.cal=null;
    }
    for(int n=0;n<100;n++)r.add(new int[]{2000,-1900,4000},new int[]{50,-12,80});

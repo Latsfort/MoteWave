@@ -4,7 +4,9 @@
 
 Use real Wii Remotes with Dolphin on Android over built-in Bluetooth. MoteWave reads buttons and motion sensors through Android’s Wii Remote driver and sends them to Dolphin on the same device.
 
-**[Download the APK](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-0.13.1.apk)** · [Dolphin profiles](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-Dolphin-0.13.1.zip) · [Installation guide](docs/installation.md) · [Build from source](BUILD.md) · [Français](README.fr.md)
+**[Download the APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-0.14.0.apk)** · [Dolphin profiles](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-Dolphin-0.14.0.zip) · [Installation guide](docs/installation.md) · [Build from source](BUILD.md) · [Français](README.fr.md)
+
+**New in 0.14** — Load **MoteWave J1 Universal** for player 1 and the matching Universal profile for each other player. Switch pointing modes in **Joueurs → Visée** (Players → Pointing). Auto prefers the IR bar, then MotionPlus, then tilt.
 
 ## Compatibility
 
@@ -29,12 +31,12 @@ MoteWave does not support the remote’s speaker or Nunchuk accessories. The dow
 2. Open **Connexion** (Connection) and [pair a remote](docs/installation.md#pair-a-wii-remote) using the red SYNC button. Press A to wake an already paired remote.
 3. Place the remotes face up. Tap **Joueurs → Démarrer** (Players → Start) and wait three seconds.
 4. Back up your Dolphin settings. Import the [profiles](dolphin/Config/Profiles/Wiimote) and enable a DSU server named `MoteWave` at `127.0.0.1:26760`.
-5. Select an emulated Wii Remote for each player. Use **J1 IR** with a powered sensor bar or a gyro profile with MotionPlus. Press **1 + 2** to recenter gyro pointing.
+5. Select an emulated Wii Remote for each player. Load the matching **Universal** profile from the 0.14 ZIP. Press **1 + 2** to recenter gyro pointing.
 6. Keep the relay active while playing. Tap **Arrêter** (Stop) when you finish to return control of the buttons to Android.
 
 ## Upgrading from WiiLien
 
-Install the signed APK over WiiLien to keep your settings. The Android package name remains `fr.thor.wiilien`. You can keep the existing profiles and server name. If you switch to MoteWave profiles, rename the DSU server to match.
+Install the signed APK over WiiLien to keep your settings. The Android package name remains `fr.thor.wiilien`. For the new pointing modes, select the Universal profiles and use the matching MoteWave server name.
 
 ## Privacy
 

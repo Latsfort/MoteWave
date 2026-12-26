@@ -95,13 +95,13 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
            Cal c=Cal.read(prefs.getString(key,null));
            if(c!=null){
              int flag=axis==0?1:4;
-             boolean invert=x^((Cal.profile(slot)&flag)!=0);
+             boolean invert=x;
              c.signs=invert?c.signs|flag:c.signs&~flag;
              prefs.edit().putString(key,c.save()).apply();return;
            }
          }
          Bridge.axes=x?Bridge.axes|bit:Bridge.axes&~bit;
-         prefs.edit().putInt("axes",Bridge.axes).apply();
+         prefs.edit().putInt("axes14",Bridge.axes).apply();
        });
        cell(axesRow,box);
      }
@@ -110,11 +110,11 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    CheckBox drift=new CheckBox(this);drift.setText("Corriger la dérive au repos");drift.setChecked(Pad.drift);
    drift.setOnCheckedChangeListener((v,x)->{Pad.drift=x;prefs.edit().putBoolean("drift",x).apply();});add(page,drift);
    String[] names={"1 + 2","− et +","HOME • 0,7 s","Désactivé"};
-   Button hot=button(page,"Recentrage gyro   /   "+names[Pad.shortcut],false,()->{});
+   Button hot=button(page,"Recentrage   /   "+names[Pad.shortcut],false,()->{});
    hot.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Recentrer dans Dolphin").setSingleChoiceItems(names,Pad.shortcut,(d,i)->{
-     prefs.edit().putInt("shortcut",i).apply();Pad.shortcut=i;hot.setText("Recentrage gyro   /   "+names[i]);d.dismiss();
+     prefs.edit().putInt("shortcut",i).apply();Pad.shortcut=i;hot.setText("Recentrage   /   "+names[i]);d.dismiss();
    }).show());
-   line("Avec le profil gyro 0.13.1, vise le centre puis maintiens le raccourci. Le jeu reçoit aussi les touches.",14,muted);
+   line("En mode MotionPlus ou Inclinaison, vise le centre puis maintiens le raccourci. Le jeu reçoit aussi les touches.",14,muted);
    CheckBox alerts=new CheckBox(this);alerts.setText("Alerte à 20 % de piles");alerts.setChecked(prefs.getBoolean("alerts",true));add(page,alerts);
    alerts.setOnCheckedChangeListener((v,x)->prefs.edit().putBoolean("alerts",x).apply());
    button(page,"Notifications de batterie",false,()->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName())));
@@ -122,11 +122,11 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    CheckBox automatic=new CheckBox(this);automatic.setText("Répondre au PIN des Wiimotes mémorisées");automatic.setChecked(Bridge.auto);
    automatic.setOnCheckedChangeListener((v,x)->{Bridge.auto=x;prefs.edit().putBoolean("auto",x).apply();});add(page,automatic);
    button(page,"Effacer les manettes mémorisées",false,()->new AlertDialog.Builder(this).setTitle("Effacer les réglages de connexion ?").setMessage("Les calibrages seront effacés. Les associations Android sont conservées.").setPositiveButton("Effacer",(d,w)->{
-     for(String key:prefs.getAll().keySet())if(key.startsWith("cal11."))prefs.edit().remove(key).apply();
+     for(String key:prefs.getAll().keySet())if(key.startsWith("cal11.")||key.startsWith("aim14."))prefs.edit().remove(key).apply();
      prefs.edit().remove("host").remove("known").remove("slot0").remove("slot1").remove("slot2").remove("slot3").apply();
      host.setText("");armed=null;reply=null;chosen=null;quick.setVisibility(View.GONE);listen.setVisibility(View.GONE);knownList.removeAllViews();
    }).setNegativeButton("Annuler",null).show());
-   line("MoteWave 0.13.1   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
+   line("MoteWave 0.14.0   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
    page=sections[1];
    line("Associer une manette",18,white);
    status=line("Appuie sur A pour réveiller une Wiimote connue.",15,teal);
@@ -150,7 +150,7 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    TextView tip=line("Dans les paramètres Android, cherche l’adresse Bluetooth de la console dans « À propos ». Saisis les six paires séparées par des deux-points, puis appuie sur SYNC. Ce mode peut remplacer l’ancienne association de la manette.",14,muted);
    tip.setVisibility(View.GONE);
    sync.setOnCheckedChangeListener((v,c)->{host.setVisibility(c?0:8);tip.setVisibility(c?0:8);});
-   host.setText(prefs.getString("host",""));
+   host.setText(prefs.getString("host",""));
    sync.setChecked(true);
    button(page,"Enregistrer l’adresse",false,()->{
      try{String a=host.getText().toString().trim();Pin.from(a);settings.edit().putString("host",a).apply();note("Adresse enregistrée.");}
@@ -159,7 +159,7 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    page=sections[2];
    line("Diagnostic des entrées",17,white);
    pads=line("",14,muted);test=line("Le compteur des joueurs affiche les appuis quand le relais fonctionne.",14,muted);
-   line("Dans Dolphin, utilise le profil MoteWave J1 à J4 correspondant à chaque manette. Laisse la barre alimentée pour la visée IR.",14,muted);
+   line("Dans Dolphin, charge une fois le profil MoteWave J1 à J4 Universal correspondant au joueur. Change ensuite de visée dans Joueurs.",14,muted);
    line("Journal de test",20,white);
    log=line(Build.MODEL+" • Android "+Build.VERSION.RELEASE+" • API "+Build.VERSION.SDK_INT,13,muted);
    log.setTextIsSelectable(true);
@@ -244,7 +244,7 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
      boolean online=Bridge.active&&f!=null;
      desk.tick(j,online?f:null);
      Cal c=online?Cal.read(settings.getString(Bridge.key(f.id),null)):null;
-     int mask=c==null?Cal.manual(Bridge.axes,j):Cal.mapped(c.signs,j);
+     int mask=c==null?Cal.manual(Bridge.axes,j):c.signs;
      refreshing=true;
      switches[j].setChecked((mask&1)!=0);switches[j+4].setChecked((mask&4)!=0);
      refreshing=false;

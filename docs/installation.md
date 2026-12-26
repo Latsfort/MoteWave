@@ -20,14 +20,9 @@ Exit your game and back up Dolphin’s user folder. Use Dolphin’s profile impo
 2. Extract the profile files into `Config/Profiles/Wiimote/` inside Dolphin’s user folder. Keep the rest of your existing configuration.
 3. In Wii Input, select **Emulated Wii Remote** for each active player, then **More Settings → Profiles**. Load a matching profile. J1 means player 1, J2 means player 2, and so on. Disable unused slots.
 
-| Profile | When to use it |
-| --- | --- |
-| J1–J4 IR | The remote camera sees both points on a powered sensor bar. |
-| J1–J4 Gyro | MotionPlus is available and the camera cannot track the bar. |
-| J2 Visee | Both pointing axes need reversing and lower sensitivity, as on the second test remote. |
-| J2 Calibrage MoteWave | An experimental option that disables Dolphin’s second gyro calibration. |
+**New in 0.14** — Load **MoteWave J1 Universal** for player 1 and the matching Universal profile for each other player. Switch pointing modes in **Joueurs → Visée** (Players → Pointing). Auto prefers the IR bar, then MotionPlus, then tilt.
 
-MoteWave’s automatic axis calibration assumes **J2 Visee** for player 2. Check both directions in the game if you select another profile. The J1 and J2 profiles use Android motor outputs for rumble. Their gyro profiles use the DSU Touch Button signal to recenter. The J3 and J4 gyro profiles map **1 + 2** directly. Only simulated tests covered slots 3 and 4.
+Choose **Barre IR** for a powered sensor bar, **MotionPlus** for gyro pointing without a bar, **Inclinaison** for tilt or **Désactivée** to keep buttons and gestures without a pointer. MoteWave remembers the selection by remote identifier. Slots 3 and 4 were tested in simulation.
 
 ## Calibrate a remote (optional)
 
@@ -50,7 +45,7 @@ Calibration follows the remote when Android provides a stable Bluetooth identifi
 | Symptom | What to try |
 | --- | --- |
 | Paired but no button input | Check that the relay is running. Save your game, restart Android and reconnect after startup. If Android blocks the input devices, pairing alone cannot make them available. |
-| **Sans IR** (No IR) | Tap **Recalibrer** (Recalibrate) to retry opening the camera. Use a gyro profile if MotionPlus is available. |
+| **Sans IR** (No IR) | Tap **Recalibrer** (Recalibrate) to retry opening the camera. Use MotionPlus mode if MotionPlus is available. |
 | Only one IR point | Check sensor bar power, reduce reflections and try standing about two meters away. |
 | Pointer drift | Rest the remote for a few seconds, then recenter. In **Réglages** (Settings), you can change the recenter shortcut for J1 and J2 or disable drift correction. |
 | Wrong remote vibrates | Exit the game and reconnect player 1 before player 2. Dolphin follows Android’s device order. |

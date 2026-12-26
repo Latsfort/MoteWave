@@ -71,7 +71,7 @@ final class Wizard extends Dialog implements Runnable {
        .setNegativeButton("Annuler",null).show();return;
    }
    if(step==4){
-     optical=f.tracked;target=0;held=f.held;go(5);
+     optical=f.source==Aim.IR&&f.tracked;target=0;held=f.held;go(5);
    }else if(step>0&&step<4){
      go(4);notice="Axes restants conservés. Vérifie le résultat avant de valider.";
    }else if(step==5){target=0;x=y=0;notice="";}
@@ -106,8 +106,8 @@ final class Wizard extends Dialog implements Runnable {
    }
    if(optical){
      draft.cx=xs[0];draft.cy=ys[0];
-     draft.sx=Math.copySign(clamp(245/Math.abs(w),.65f,1.5f),w);
-     draft.sy=Math.copySign(clamp(180/Math.abs(h),.65f,1.5f),h);
+     draft.sx=Math.copySign(clamp(Aim.WIDTH*.8f/Math.abs(w),.65f,1.5f),-w);
+     draft.sy=Math.copySign(clamp(Aim.HEIGHT*.8f/Math.abs(h),.65f,1.5f),h);
    }else{
      draft.sensitivity=clamp(draft.sensitivity*(10/Math.abs(w)+7/Math.abs(h))/2,.55f,1.8f);
    }
@@ -125,7 +125,7 @@ final class Wizard extends Dialog implements Runnable {
      if(rest.mean[5]<-65){notice="Retourne la manette. Le bouton A doit être visible, vers le plafond.";return;}
      if(Math.abs(rest.mean[3])>35||Math.abs(rest.mean[4])>35){notice="Manette inclinée. Pose-la sur une surface horizontale.";return;}
      if(c==null){notice="Mesure instable. Laisse la manette immobile puis réessaie.";return;}
-     c.signs=Cal.manual(Bridge.axes,slot)^Cal.profile(slot);
+     c.signs=Cal.manual(Bridge.axes,slot);
      if(f.current!=null){
        Cal old=f.current;c.signs=old.signs;c.sensitivity=old.sensitivity;
        c.cx=old.cx;c.cy=old.cy;c.sx=old.sx;c.sy=old.sy;
@@ -141,8 +141,15 @@ final class Wizard extends Dialog implements Runnable {
    }else if(elapsed>4000){recording=false;notice="Geste non reconnu. Touche Mesurer puis fais ce geste   •   "+moves[step];}
  }
  void render(Cal.Frame f,float dt){
-   Cal c=step>=4?draft:f.current;
-   int bits=c==null?Cal.manual(Bridge.axes,slot)^Cal.profile(slot):c.signs;
+   if(step<4){
+     scope.px=f.px;scope.py=f.py;scope.valid=f.pointing;
+     scope.roll=(float)Math.toDegrees(Math.atan2(f.a[0],f.a[2]));
+     scope.invalidate();
+     if(step==-1&&f.held&&!held)Bridge.centerRequest.set(id);
+     held=f.held;return;
+   }
+   Cal c=draft;
+   int bits=c==null?Cal.manual(Bridge.axes,slot):c.signs;
    float gain=Bridge.gain*(c==null?1:c.sensitivity);
    for(int j=0;j<3;j+=2){
      float v=step>=4?(f.g[j]-c.zero[j])/167.564f:f.rate[j];
@@ -150,12 +157,12 @@ final class Wizard extends Dialog implements Runnable {
      float d=v*dt*gain*((bits&(1<<j))==0?1:-1);
      if(j==0)x=clamp(x+d,-80,80);else y=clamp(y-d,-80,80);
    }
-   boolean camera=step==5?optical:f.tracked;
+   boolean camera=step==5?optical:f.source==Aim.IR;
    scope.valid=camera?f.tracked:f.gyro;
    if(camera){
      float u=(f.ir[0]+f.ir[2])/2,v=(f.ir[1]+f.ir[3])/2;
-     scope.px=(u-(c==null?511.5f:c.cx))*(c==null?1:c.sx)/306;
-     scope.py=(v-(c==null?383.5f:c.cy))*(c==null?1:c.sy)/225;
+     scope.px=-(u-(c==null?511.5f:c.cx))*(c==null?1:c.sx)/Aim.WIDTH;
+     scope.py=(v-(c==null?383.5f:c.cy))*(c==null?1:c.sy)/Aim.HEIGHT;
    }else{scope.px=x/12.5f;scope.py=y/8.75f;}
    scope.roll=(float)Math.toDegrees(Math.atan2(f.a[0],f.a[2]));
    scope.invalidate();
@@ -177,7 +184,7 @@ final class Wizard extends Dialog implements Runnable {
    boolean test=step==-1,review=step==4,aim=step==5;
    String label=test?"Test en direct":review?"Vérification":aim?"Visée • "+(target+1)+"/5":step==0?"Repos":"Geste "+step+"/3";
    title.setText("J"+(slot+1)+"   •   "+id.substring(id.length()-5)+"     "+label);
-   String help=test?"Teste les boutons et la visée. A recentre l’aperçu gyro.":review?
+   String help=test?"Visée • "+Aim.names[f.source]+"   /   A recentre le gyro ou l’inclinaison.":review?
      "Teste les gestes. A recentre l’aperçu gyro. Les changements attendent ta validation.":aim?
      "Vise le "+targets[target]+" de la zone de jeu et appuie sur A.":step==0?
      (f.a[2]<-65?"Retourne la Wiimote, bouton A vers le plafond et gâchette B côté table.":"Pose la Wiimote à plat, bouton A vers le plafond, pendant 3 secondes."):
@@ -189,8 +196,8 @@ final class Wizard extends Dialog implements Runnable {
    else if(test&&f.gyro)detail+=String.format(Locale.FRANCE,"   •   H %.1f   V %.1f °/s",f.rate[0],f.rate[2]);
    stats.setText(detail+"     •     Boutons   "+(f.buttons.isEmpty()?"—":f.buttons));
    side.setText(test?"Vibrer":review?"Recommencer":aim?"Retour":"Annuler");
-   extra.setVisibility((test?f.current!=null:review?f.tracked||f.gyro:step>0&&!recording)?View.VISIBLE:View.GONE);
-   extra.setText(test?"Retirer":review?(f.tracked?"Visée IR":"Visée gyro"):aim?"Reprendre":"Passer les axes");
+   extra.setVisibility((test?f.current!=null:review?f.pointing&&(f.source==Aim.IR||f.source==Aim.GYRO):step>0&&!recording)?View.VISIBLE:View.GONE);
+   extra.setText(test?"Retirer":review?(f.source==Aim.IR?"Visée IR":"Visée gyro"):aim?"Reprendre":"Passer les axes");
    next.setEnabled(!recording);
    next.setText(test?"Calibrer":review?"Enregistrer":aim?"Capturer":recording?"Mesure…":"Mesurer");
    m.handler.postDelayed(this,24);

@@ -13,6 +13,7 @@ class Desk {
  final LinearLayout[] decks=new LinearLayout[2];
  final TextView[] names=new TextView[4],ids=new TextView[4],state=new TextView[4],battery=new TextView[4];
  final Remote[] art=new Remote[4];
+ final Button[] modes=new Button[4];
  final Button[] options=new Button[4];
  Button stop,play;
  TextView caption;
@@ -86,7 +87,7 @@ class Desk {
  void card(LinearLayout pair,int j,boolean narrow){
    int color=Remote.colors[j];
    LinearLayout card=box(null,false);
-   int h=Math.max(198,Math.min(265,m.getResources().getConfiguration().screenHeightDp-210));
+   int h=Math.max(224,Math.min(265,m.getResources().getConfiguration().screenHeightDp-210));
    pair.addView(card,new LinearLayout.LayoutParams(narrow?-1:0,d(h),narrow?0:1));
    GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(18+Color.red(color)/12,28+Color.green(color)/12,49+Color.blue(color)/12),0xff121e32});
    panel.setStroke(d(1),(color&0xffffff)|0x34000000);panel.setCornerRadius(d(19));card.setBackground(panel);
@@ -98,7 +99,10 @@ class Desk {
    battery[j]=label("",13,m.white);first.addView(battery[j]);
    ids[j]=label("",14,m.white);ids[j].setTypeface(Typeface.create("sans-serif-medium",0));info.addView(ids[j]);
    state[j]=label("",12,m.muted);state[j].setMinLines(2);info.addView(state[j]);
-   gap(info,7);
+   gap(info,4);
+   modes[j]=btn(info,"Visée",-1,34,false,()->choose(j));
+   style(modes[j],0xff253751,color,d(10));
+   gap(info,4);
    m.testPad[j]=btn(info,"Test et calibrage",-1,36,false,()->{
      Cal.Frame f=Bridge.live.get(j);
      if(Bridge.active&&f!=null)m.wizard=new Wizard(m,j,f);
@@ -110,13 +114,24 @@ class Desk {
    m.buzz[j]=btn(tools,"Vibrer",0,34,false,()->{Bridge.buzz.set(j);Toast.makeText(m,"Test J"+(j+1),Toast.LENGTH_SHORT).show();});gap(tools,5);
    options[j]=btn(tools,"Détails",0,34,false,()->detail(j));
  }
+ void choose(int j){
+   Cal.Frame f=Bridge.live.get(j);
+   if(f==null)return;
+   String[] choices={"Automatique  •  IR → gyro → inclinaison","Barre IR  •  deux points requis","MotionPlus  •  sans barre","Inclinaison  •  bascule le poignet","Désactivée  •  boutons et gestes seuls"};
+   new AlertDialog.Builder(m).setTitle("Visée de J"+(j+1))
+     .setSingleChoiceItems(choices,f.mode,(dialog,i)->{
+       m.settings.edit().putInt(Bridge.modeKey(f.id),i).apply();
+       dialog.dismiss();
+     }).setNegativeButton("Annuler",null)
+     .setNeutralButton("Recentrer",(dialog,i)->Bridge.centerRequest.set(f.id)).show();
+ }
  void detail(int j){
    Cal.Frame f=Bridge.live.get(j);
    if(f==null){m.show(1);return;}
    AlertDialog.Builder b=new AlertDialog.Builder(m).setTitle("Manette J"+(j+1))
      .setMessage(Bridge.cards[j]+"\n\n"+(f.current==null?"Réglages manuels":"Calibrage personnalisé")+"\n"+(f.rested?"Gyroscope stable":"Gyroscope en observation"))
      .setNegativeButton("Fermer",null);
-   if(j>0)b.setPositiveButton("Passer en J1",(a,x)->new AlertDialog.Builder(m).setTitle("Échanger les places ?").setMessage("Pose les manettes à plat. Les profils de visée et les moteurs dans Dolphin restent attachés aux places.")
+   if(j>0)b.setPositiveButton("Passer en J1",(a,x)->new AlertDialog.Builder(m).setTitle("Échanger les places ?").setMessage("Pose les manettes à plat. La visée suit la manette. Les moteurs de Dolphin restent liés aux places.")
      .setPositiveButton("Échanger",(e,y)->Bridge.move.set(j)).setNegativeButton("Annuler",null).show());
    b.show();
  }
@@ -134,7 +149,11 @@ class Desk {
      battery[j].setCompoundDrawablePadding(d(5));battery[j].setCompoundDrawablesWithIntrinsicBounds(new BitmapDrawable(m.getResources(),b),null,null,null);
    }else battery[j].setCompoundDrawables(null,null,null,null);
    ids[j].setText(on?"Wiimote   "+f.id.substring(f.id.length()-5):"Place libre");
-   state[j].setText(on?(f.starting?"Calibrage…":f.stale?"Reprise du capteur…":(f.tracked?"IR stable":f.camera?"IR • "+f.points+" point(s)":"Sans IR")+(f.gyro?"   /   MotionPlus":""))+"\n"+(f.buttons.isEmpty()?f.current!=null?"Profil personnalisé":"Profil manuel":"Touches   "+f.buttons):"Appuie sur A pour\nréveiller ta manette.");
+   modes[j].setVisibility(on?0:8);
+   if(on)modes[j].setText("Visée   •   "+Aim.names[f.mode]+"   ▾");
+   String detail=!on?"":f.starting?"Calibrage…":f.mode==Aim.OFF?"Visée désactivée":f.pointing?
+     Aim.names[f.source]+(f.source==Aim.IR?"  •  2 points":"  •  actif"):f.mode==Aim.IR?"Vise la barre IR":"Capteur indisponible";
+   state[j].setText(on?detail+"\n"+(f.buttons.isEmpty()?f.current!=null?"Profil personnalisé":"Profil manuel":"Touches   "+f.buttons):"Appuie sur A pour\nréveiller ta manette.");
    m.testPad[j].setText(on?"Test et calibrage":"＋  Connecter");
    m.buzz[j].setVisibility(on?0:8);options[j].setVisibility(on?0:8);
  }

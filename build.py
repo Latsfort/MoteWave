@@ -16,7 +16,7 @@ jdk = Path(os.environ["JAVA_HOME"]) / "bin"
 sdk = Path(os.environ["ANDROID_SDK_ROOT"])
 tools = Path(os.environ.get("ANDROID_BUILD_TOOLS", sdk / "build-tools/35.0.0"))
 jar = Path(os.environ.get("ANDROID_JAR", sdk / "platforms/android-35/android.jar"))
-version = "0.13.1"
+version = "0.14.0"
 
 def run(exe, *args):
     folder = tools if exe in ("zipalign", "aapt2") else jdk
@@ -25,13 +25,13 @@ def run(exe, *args):
 def compile_java(folder, *names):
     run("javac", "-encoding", "UTF-8", "--release", "8", "-cp", jar, "-d", folder, *names)
 
-compile_java("tests", *(app / (n + ".java") for n in ("Test", "IrPair", "Pad", "Cal", "Pin")))
+compile_java("tests", *(app / (n + ".java") for n in ("Test", "Aim", "AimTest", "IrPair", "Pad", "Cal", "Pin")))
 run("java", "-cp", "tests", "fr.thor.wiilien.Test")
 if "--test" in sys.argv:
     sys.exit(0)
 
 sp.run([sys.executable, app / "compile_native.py"], check=True)
-compile_java("classes", *(p for p in app.glob("*.java") if p.name != "Test.java"))
+compile_java("classes", *(p for p in app.glob("*.java") if not p.name.endswith("Test.java")))
 run("java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "31",
     "--lib", jar, *Path("classes").rglob("*.class"))
 run("aapt2", "compile", "--dir", app / "res", "-o", "assets.zip")
@@ -59,7 +59,8 @@ run("java", *signer, "verify", "--verbose", apk)
 run("aapt2", "dump", "badging", apk)
 profiles = Path(f"MoteWave-Dolphin-{version}.zip")
 with zipfile.ZipFile(profiles, "w", zipfile.ZIP_DEFLATED) as z:
-    for p in sorted((root / "dolphin").rglob("*.ini")):
+    z.write(root / "dolphin/Config/DSUClient.ini", "Config/DSUClient.ini")
+    for p in sorted((root / "dolphin").rglob("*Universal.ini")):
         z.write(p, p.relative_to(root / "dolphin"))
 Path("SHA256SUMS.txt").write_text("".join(
     f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (apk, profiles)), encoding="ascii")

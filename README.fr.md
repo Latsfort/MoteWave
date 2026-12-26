@@ -4,7 +4,9 @@
 
 Jouez à Dolphin sur Android avec de vraies Wiimotes et le Bluetooth intégré. MoteWave lit les entrées que le pilote Android expose et les transmet à Dolphin sur la console. L’interface est en français.
 
-**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-0.13.1.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-Dolphin-0.13.1.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
+**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-0.14.0.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-Dolphin-0.14.0.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
+
+**Version 0.14** — Charge une fois le profil **MoteWave J1 Universal** pour J1 et le numéro correspondant pour chaque autre joueur. Change ensuite de visée dans **Joueurs → Visée**. Le mode automatique privilégie la barre IR, puis MotionPlus, puis l’inclinaison.
 
 ## Compatibilité
 
@@ -29,7 +31,7 @@ Le haut-parleur physique et les extensions Nunchuk ne sont pas pris en charge. A
 4. Configure le serveur DSU local et charge [les profils](dolphin/Config/Profiles/Wiimote) dans Dolphin. Sélectionne une télécommande émulée par joueur.
 5. Garde MoteWave actif pendant la partie. Touche **Arrêter** à la fin pour rendre les boutons à Android.
 
-Si tu utilises déjà WiiLien, installe la version signée par-dessus. L’identifiant Android reste `fr.thor.wiilien`. Les anciens profils et leur nom de serveur peuvent rester en place ensemble. Pour passer aux nouveaux noms, remplace le nom du serveur et les profils en même temps.
+Si tu utilises déjà WiiLien, installe la version signée par-dessus. L’identifiant Android reste `fr.thor.wiilien`. Utilise les profils Universal avec le serveur nommé MoteWave pour les nouveaux modes.
 
 ## Données locales
 

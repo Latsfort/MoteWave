@@ -6,6 +6,20 @@ import java.nio.*;
 // One independent state per physical remote.
 class Pad {
  final int slot;
+ final Aim aim=new Aim();
+ int signs(int axes){return cal==null?Cal.manual(axes,slot):cal.signs;}
+ void point(long now,float gain,int axes,boolean manualCenter){
+   int bits=signs(axes);
+   float right=speed(0,gain)*((bits&1)==0?1:-1);
+   float up=speed(2,gain)*((bits&4)==0?1:-1);
+   boolean ready=now-started>=2300;
+   boolean gyro=ready&&hasGyro&&ng>0&&now-lastGyro<500;
+   boolean tilt=ready&&na>0&&now-lastAcc<1500;
+   boolean center=recenter(now)||manualCenter;
+   aim.step(now,hasIR&&ir.tracked(now),ir.pos,cal,gyro,tilt,
+       Math.abs(right)<.8f?0:right,Math.abs(up)<.8f?0:up,
+       smoothAccel[0],smoothAccel[1],center);
+ }
  Cal cal;
  Cal.Rest startup;
  boolean checked;
@@ -50,7 +64,7 @@ class Pad {
  static final int[] CODES={105,108,106,103,257,304,305,258};
  Pad(int s){slot=s;}
  void reset(long now){
-   quietAt=0;rested=false;chordAt=0;lastAcc=lastGyro=now;
+   aim.reset();quietAt=0;rested=false;chordAt=0;lastAcc=lastGyro=now;
    startup=new Cal.Rest();checked=false;
    started=now;lastSample=now;samples=0;scale=100;
    for(float[] arr:new float[][]{filtered,smoothAccel,bias,offset,slow})Arrays.fill(arr,0);
@@ -111,7 +125,7 @@ class Pad {
    return out;
  }
  byte[] data(int channel,long micros,float gain,int axes){
-   int m=cal==null?Cal.manual(axes,slot):Cal.mapped(cal.signs,slot);
+   int m=signs(axes);
    return data(channel,micros,gain,(m&4)!=0,(m&1)!=0);
  }
  byte[] data(int channel,long micros,float gain,boolean pitch,boolean yaw){
@@ -124,10 +138,7 @@ class Pad {
      out[36]|=(byte)((keys[412]?1:0)|(keys[407]?8:0));
      out[38]=(byte)(keys[316]?1:0);
      out[39]=(byte)(recenter(micros/1000)?1:0);
-     if(hasIR){
-       ir.encode(out,micros/1000);
-       if(cal!=null&&ir.tracked(micros/1000))cal.center(out,ir.pos);
-     }
+     aim.encode(out);
      for(int j=0;j<CODES.length;j++)if(keys[CODES[j]])out[44+j]=(byte)255;
      p.putFloat(-smoothAccel[0]).putFloat(-smoothAccel[2]).putFloat(smoothAccel[1]);
      p.putFloat(pitch?-speed(2,gain):speed(2,gain)).putFloat(yaw?-speed(0,gain):speed(0,gain)).putFloat(cal!=null&&(cal.signs&2)!=0?-speed(1,gain):speed(1,gain));

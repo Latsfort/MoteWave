@@ -19,6 +19,8 @@ public class Bridge extends Service {
  static volatile int axes;
  static final AtomicReferenceArray<Cal.Frame> live=new AtomicReferenceArray<>(4);
  static volatile int watch=-1;
+ static final AtomicReference<String> centerRequest=new AtomicReference<>();
+ static String modeKey(String id){return "aim14."+id;}
  static String key(String id){return "cal11."+id;}
  static void loadAxes(SharedPreferences prefs){
    Pad.drift=prefs.getBoolean("drift",true);
@@ -27,8 +29,8 @@ public class Bridge extends Service {
    gain=prefs.getFloat("gain",1.15f);accGain=prefs.getFloat("acc",1f);
    // Lower four bits: yaw by Dolphin slot. Upper four bits: pitch.
    int initial=1|(prefs.getBoolean("pitch",true)?240:0);
-   axes=prefs.getInt("axes",initial);
-   if(!prefs.contains("axes"))prefs.edit().putInt("axes",axes).apply();
+   axes=prefs.getInt("axes14",prefs.contains("axes")?Cal.migrate(prefs.getInt("axes",initial)):0xff);
+   if(!prefs.contains("axes14"))prefs.edit().putInt("axes14",axes).apply();
  }
  static volatile float gain=1.15f,accGain=1;
  static volatile String status="Relais arrêté";
@@ -193,15 +195,20 @@ public class Bridge extends Service {
    void profile(long now){
      if(now>=nextProfile){
        nextProfile=now+180;
+       aim.mode=prefs.getInt(modeKey(group.id),Aim.AUTO);
        String s=prefs.getString(key(group.id),null);
        if(!Objects.equals(stored,s)){
-         stored=s;cal=Cal.read(s);
+         stored=s;cal=Cal.read(s);aim.reset();
          if(cal!=null){
            System.arraycopy(cal.zero,0,bias,0,3);
            Arrays.fill(filtered,0);
          }else reset(now);
        }
      }
+   }
+   void publish(long now){
+     String request=centerRequest.get();
+     point(now,gain,axes,group.id.equals(request)&&centerRequest.compareAndSet(request,null));
      if(now>=nextFrame){
        nextFrame=now+(watch==slot?16:visible?32:350);
        live.set(slot,new Cal.Frame(this,group.id,now));
@@ -305,7 +312,7 @@ public class Bridge extends Service {
        if(n<=0)throw new IOException("Manette retirée");
        for(int j=0;j+24<=n;j+=24)event(k,view.getShort(j+16),view.getShort(j+18)&65535,view.getInt(j+20),now);
      }
-     repair(now);battery(now);battery=percent;profile(now);update(now,accGain);
+     repair(now);battery(now);battery=percent;profile(now);update(now,accGain);publish(now);
    }
    synchronized void close(){
      closed=true;

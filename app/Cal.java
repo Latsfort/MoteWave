@@ -6,19 +6,8 @@ final class Cal {
  int signs;
  float sensitivity=1;
  float cx=511.5f,cy=383.5f,sx=1,sy=1;
- void center(byte[] out,float[] pos){
-   for(int j=0;j<2;j++){
-     float span=j==0?1023:767,center=(pos[j]+pos[j+2])/2;
-     float half=(pos[j+2]-pos[j])/2;
-     float dest=span/2+(center-(j==0?cx:cy))*(j==0?sx:sy);
-     dest=Math.max(Math.abs(half),Math.min(span-Math.abs(half),dest));
-     out[52+j]=(byte)Math.round((dest-half)*255/span);
-     out[54+j]=(byte)Math.round((dest+half)*255/span);
-   }
- }
- static int profile(int slot){return slot==1?5:0;}
  static int manual(int axes,int slot){return ((axes>>slot)&1)|(((axes>>(4+slot))&1)<<2);}
- static int mapped(int signs,int slot){return signs^profile(slot);}
+ static int migrate(int old){return old^0x22;} // Old J2 Visee inverted yaw and pitch inside Dolphin.
  String save(){
    StringBuilder b=new StringBuilder(""+signs+","+sensitivity);
    for(float[] v:new float[][]{zero,flat,dead})for(float f:v)b.append(',').append(f);
@@ -66,6 +55,9 @@ final class Cal {
  }
  static class Frame {
    final String id;
+   final float px,py;
+   final boolean pointing;
+   final int mode,source;
    final long time;
    final boolean gyro,tracked;
    final int na,ng,points,battery;
@@ -76,6 +68,7 @@ final class Cal {
    final String buttons;
    final boolean held;
    Frame(Pad p,String id,long t){
+     px=p.aim.x;py=p.aim.y;mode=p.aim.mode;source=p.aim.source;pointing=p.aim.valid;
      battery=p.battery;camera=p.hasIR;rested=p.rested;starting=t-p.started<2300;
      stale=t-p.lastAcc>4000||(p.hasGyro&&t-p.lastGyro>4000);
      this.id=id;time=t;gyro=p.hasGyro;na=p.na;ng=p.ng;
