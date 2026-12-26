@@ -7,18 +7,22 @@ import java.nio.*;
 class Pad {
  final int slot;
  final Aim aim=new Aim();
- int signs(int axes){return cal==null?Cal.manual(axes,slot):cal.signs;}
- void point(long now,float gain,int axes,boolean manualCenter){
-   int bits=signs(axes);
+ int manualTilt;
+ int manualSigns=RemotePrefs.DEFAULT_SIGNS;
+ int signs(){return cal==null?manualSigns:cal.signs;}
+ void point(long now,float gain,boolean manualCenter){
+   int bits=signs();
    float right=speed(0,gain)*((bits&1)==0?1:-1);
    float up=speed(2,gain)*((bits&4)==0?1:-1);
    boolean ready=now-started>=2300;
    boolean gyro=ready&&hasGyro&&ng>0&&now-lastGyro<500;
    boolean tilt=ready&&na>0&&now-lastAcc<1500;
    boolean center=recenter(now)||manualCenter;
+   int tiltMask=cal==null?manualTilt:cal.tiltSigns;
    aim.step(now,hasIR&&ir.tracked(now),ir.pos,cal,gyro,tilt,
        Math.abs(right)<.8f?0:right,Math.abs(up)<.8f?0:up,
-       smoothAccel[0],smoothAccel[1],center);
+       smoothAccel[0]*((tiltMask&1)!=0?-1:1),
+       smoothAccel[1]*((tiltMask&4)!=0?-1:1),center);
  }
  Cal cal;
  Cal.Rest startup;
@@ -124,8 +128,8 @@ class Pad {
    if(connected)p.put(new byte[]{2,2,2,2,87,73,73,(byte)(76+channel),(byte)(1+id),(byte)(level<0?0:Math.min(5,1+level/20)),(byte)(data?1:0)});
    return out;
  }
- byte[] data(int channel,long micros,float gain,int axes){
-   int m=signs(axes);
+ byte[] data(int channel,long micros,float gain){
+   int m=signs();
    return data(channel,micros,gain,(m&4)!=0,(m&1)!=0);
  }
  byte[] data(int channel,long micros,float gain,boolean pitch,boolean yaw){

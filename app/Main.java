@@ -55,6 +55,8 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    getWindow().setNavigationBarColor(ink);
    desk=new Desk(this);
    page=sections[2];
+   button(page,"Tout réinitialiser",false,()->confirmReset(true));
+   line("Pour une seule manette, ouvre Joueurs → Détails → Réinitialiser.",13,muted);
    line("Mouvements • tous les joueurs",18,white);
    SharedPreferences prefs=getSharedPreferences("motion",0);
    settings=prefs;
@@ -76,32 +78,32 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
      public void onStartTrackingTouch(SeekBar s){}
      public void onStopTrackingTouch(SeekBar s){prefs.edit().putFloat("gain",Bridge.gain).apply();}
    });add(page,slider);
-   line("Inverser le gyroscope par joueur",18,white);
-   line("Avec un calibrage, les cases modifient la manette connectée. Sinon elles suivent le joueur.",14,muted);
+   line("Inverser les axes par manette",18,white);
+   line("Chaque réglage suit la Wiimote connectée, même après un échange de places.",14,muted);
    for(int j=0;j<4;j++){
      LinearLayout axesRow=row(page);
      for(int a=0;a<2;a++){
-       final int slot=j,axis=a,index=j+4*a,bit=1<<index;
+       final int slot=j,axis=a,index=j+4*a;
        CheckBox box=new CheckBox(this);
        switches[index]=box;
        box.setText("J"+(j+1)+(a==0?" • Horizontal":" • Vertical"));
        box.setTextColor(white);
-       box.setChecked((Bridge.axes&bit)!=0);
+       box.setEnabled(false);
        box.setOnCheckedChangeListener((v,x)->{
          if(refreshing)return;
          Cal.Frame f=Bridge.live.get(slot);
-         if(f!=null){
-           String key=Bridge.key(f.id);
-           Cal c=Cal.read(prefs.getString(key,null));
-           if(c!=null){
-             int flag=axis==0?1:4;
-             boolean invert=x;
-             c.signs=invert?c.signs|flag:c.signs&~flag;
-             prefs.edit().putString(key,c.save()).apply();return;
-           }
+         if(!Bridge.active||f==null||!f.manualKey().equals(v.getTag()))return;
+         String key=Bridge.key(f.id);
+         Cal c=Cal.read(prefs.getString(key,null));
+         int flag=axis==0?1:4;
+         if(c!=null){
+           if(f.usesTilt())c.tiltSigns=RemotePrefs.set(c.tiltSigns,flag,x);
+           else c.signs=RemotePrefs.set(c.signs,flag,x);
+           prefs.edit().putString(key,c.save()).apply();
+         }else{
+           int signs=RemotePrefs.set(prefs.getInt(f.manualKey(),f.usesTilt()?0:RemotePrefs.DEFAULT_SIGNS),flag,x);
+           prefs.edit().putInt(f.manualKey(),signs).apply();
          }
-         Bridge.axes=x?Bridge.axes|bit:Bridge.axes&~bit;
-         prefs.edit().putInt("axes14",Bridge.axes).apply();
        });
        cell(axesRow,box);
      }
@@ -121,12 +123,8 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    line("Le relais réserve les boutons de la Wiimote pour Dolphin. Arrête-le pour les rendre à Android.",14,muted);
    CheckBox automatic=new CheckBox(this);automatic.setText("Répondre au PIN des Wiimotes mémorisées");automatic.setChecked(Bridge.auto);
    automatic.setOnCheckedChangeListener((v,x)->{Bridge.auto=x;prefs.edit().putBoolean("auto",x).apply();});add(page,automatic);
-   button(page,"Effacer les manettes mémorisées",false,()->new AlertDialog.Builder(this).setTitle("Effacer les réglages de connexion ?").setMessage("Les calibrages seront effacés. Les associations Android sont conservées.").setPositiveButton("Effacer",(d,w)->{
-     for(String key:prefs.getAll().keySet())if(key.startsWith("cal11.")||key.startsWith("aim14."))prefs.edit().remove(key).apply();
-     prefs.edit().remove("host").remove("known").remove("slot0").remove("slot1").remove("slot2").remove("slot3").apply();
-     host.setText("");armed=null;reply=null;chosen=null;quick.setVisibility(View.GONE);listen.setVisibility(View.GONE);knownList.removeAllViews();
-   }).setNegativeButton("Annuler",null).show());
-   line("MoteWave 0.14.0   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
+   button(page,"Effacer les manettes mémorisées",false,()->confirmReset(false));
+   line("MoteWave 0.14.1   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
    page=sections[1];
    line("Associer une manette",18,white);
    status=line("Appuie sur A pour réveiller une Wiimote connue.",15,teal);
@@ -173,6 +171,39 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    for(String a:new String[]{ACTION_ACL_CONNECTED,ACTION_ACL_DISCONNECTED,ACTION_UUID,HID,ACTION_FOUND,ACTION_PAIRING_REQUEST,ACTION_BOND_STATE_CHANGED,BluetoothAdapter.ACTION_DISCOVERY_FINISHED}) f.addAction(a);
    if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,f,"android.permission.BLUETOOTH_CONNECT",null,RECEIVER_EXPORTED);
    else registerReceiver(receiver,f,"android.permission.BLUETOOTH_CONNECT",null);
+ }
+ void confirmReset(boolean all){
+   String title=all?"Tout réinitialiser ?":"Effacer les manettes ?";
+   String message="Le relais va s’arrêter. Les places, manettes mémorisées, axes, calibrages et modes de visée seront effacés. "
+     +(all?"Les sensibilités, raccourcis et l’adresse locale seront aussi réinitialisés. ":"L’adresse de la console et les réglages généraux seront conservés. ")
+     +"Les associations Bluetooth Android et les profils Dolphin restent en place.";
+   new AlertDialog.Builder(this).setTitle(title).setMessage(message)
+     .setNegativeButton("Annuler",null).setPositiveButton("Réinitialiser",(d,w)->{
+       handler.removeCallbacks(stop);clear();armed=null;reply=null;chosen=null;target=null;
+       if(searching&&allowed()&&bt!=null)try{bt.cancelDiscovery();}catch(SecurityException ignored){}
+       searching=false;waitPlay=waitStart=false;
+       stopService(new Intent(this,Bridge.class));
+       synchronized(Bridge.slotLock){
+         Bridge.clearRuntime();
+         SharedPreferences.Editor e=settings.edit();
+         if(all)e.clear().putBoolean("asked12",true);
+         else for(String k:settings.getAll().keySet())if(RemotePrefs.remoteData(k))e.remove(k);
+         e.apply();
+       }
+       Bridge.loadAxes(settings);
+       getSystemService(NotificationManager.class).cancelAll();
+       Toast.makeText(this,"Réinitialisation terminée. Pose les manettes à plat puis touche Démarrer.",Toast.LENGTH_LONG).show();
+       recreate();
+     }).show();
+ }
+ void resetOne(Cal.Frame f){
+   new AlertDialog.Builder(this).setTitle("Réinitialiser la Wiimote "+f.id.substring(f.id.length()-5)+" ?")
+    .setMessage("Efface seulement ses axes, sa visée et son calibrage. Pose-la à plat trois secondes. Les autres manettes gardent leurs réglages.")
+    .setNegativeButton("Annuler",null).setPositiveButton("Réinitialiser",(d,w)->{
+      settings.edit().remove(Bridge.key(f.id)).remove(Bridge.modeKey(f.id)).remove(RemotePrefs.axes(f.id)).remove(RemotePrefs.tilt(f.id)).apply();
+      Bridge.resetIds.add(f.id);
+      Toast.makeText(this,"Réglages de cette manette effacés",Toast.LENGTH_SHORT).show();
+    }).show();
  }
  static final String HID="android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED";
  TextView link;
@@ -244,7 +275,15 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
      boolean online=Bridge.active&&f!=null;
      desk.tick(j,online?f:null);
      Cal c=online?Cal.read(settings.getString(Bridge.key(f.id),null)):null;
-     int mask=c==null?Cal.manual(Bridge.axes,j):c.signs;
+     boolean tilt=online&&f.usesTilt();
+     int mask=!online?0:c==null?settings.getInt(f.manualKey(),tilt?0:RemotePrefs.DEFAULT_SIGNS):tilt?c.tiltSigns:c.signs;
+     for(int idx:new int[]{j,j+4}){
+       CheckBox box=switches[idx];
+       box.setEnabled(online);
+       box.setTag(online?f.manualKey():null);
+       String suffix=online?f.id.substring(f.id.length()-5)+(tilt?" • Inclinaison":" • Gyro"):"Libre";
+       box.setText("J"+(j+1)+" • "+suffix+(idx<4?"  Horizontal":"  Vertical"));
+     }
      refreshing=true;
      switches[j].setChecked((mask&1)!=0);switches[j+4].setChecked((mask&4)!=0);
      refreshing=false;

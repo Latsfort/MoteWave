@@ -39,8 +39,8 @@ class Test {
      req[27]^=1;if(Pad.request(req,28,0)!=-1)throw new AssertionError();
    }
    for(int mask=0;mask<256;mask++)for(int j=0;j<4;j++){
-     Pad p=group[j];Arrays.fill(p.filtered,10.25f);
-     java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(p.data(0,3500000,1,mask)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+     Pad p=group[j];p.manualSigns=((mask>>j)&1)|(((mask>>(4+j))&1)<<2);Arrays.fill(p.filtered,10.25f);
+     java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(p.data(0,3500000,1)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
      if(b.getFloat(88)!=((mask&(16<<j))!=0?-10:10)||b.getFloat(92)!=((mask&(1<<j))!=0?-10:10)||b.getFloat(96)!=10)throw new AssertionError();
    }
    System.out.println("256 axis combinations x 4 slots OK");
@@ -50,11 +50,12 @@ class Test {
    if(Cal.direction(new float[]{1,4,30},2)!=1||Cal.direction(new float[]{-30,4,3},0)!=-1||Cal.direction(new float[]{20,25,0},0)!=0)throw new AssertionError();
    cal.signs=5;cal.cx=450;cal.cy=360;
    cal=Cal.read(cal.save());
-   if(cal==null||cal.signs!=5||Cal.read("bad")!=null||Cal.migrate(1)!=35)throw new AssertionError();
+   if(cal==null||cal.signs!=5||Cal.read("bad")!=null)throw new AssertionError();
    AimTest.run();
+   RemotePrefsTest.run();
    for(int j=0;j<2;j++){
      Pad p=group[j];p.cal=cal;
-     java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(p.data(0,3500000,1,0)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+     java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(p.data(0,3500000,1)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
      if(b.getFloat(88)!=-10||b.getFloat(92)!=-10)throw new AssertionError();
      p.cal=null;
    }
@@ -72,8 +73,8 @@ class Test {
    }
    if(q.bias[0]!=before)throw new AssertionError("movement absorbed");
    q.keys[257]=q.keys[258]=true;
-   if(q.data(0,20000000,1,0)[39]!=0||q.data(0,20200000,1,0)[39]!=1)throw new AssertionError("shortcut");
-   Pad.shortcut=3;if(q.data(0,20300000,1,0)[39]!=0)throw new AssertionError("off");
+   if(q.data(0,20000000,1)[39]!=0||q.data(0,20200000,1)[39]!=1)throw new AssertionError("shortcut");
+   Pad.shortcut=3;if(q.data(0,20300000,1)[39]!=0)throw new AssertionError("off");
    System.out.println("Drift, preserved intentional motion, recenter OK");
    group[1]=null;
    for(int i:new int[]{0,2,3})if(group[i].data(0,3300000,1,false,false)[20]!=i)throw new AssertionError();

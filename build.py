@@ -16,7 +16,7 @@ jdk = Path(os.environ["JAVA_HOME"]) / "bin"
 sdk = Path(os.environ["ANDROID_SDK_ROOT"])
 tools = Path(os.environ.get("ANDROID_BUILD_TOOLS", sdk / "build-tools/35.0.0"))
 jar = Path(os.environ.get("ANDROID_JAR", sdk / "platforms/android-35/android.jar"))
-version = "0.14.0"
+version = "0.14.1"
 
 def run(exe, *args):
     folder = tools if exe in ("zipalign", "aapt2") else jdk
@@ -25,7 +25,7 @@ def run(exe, *args):
 def compile_java(folder, *names):
     run("javac", "-encoding", "UTF-8", "--release", "8", "-cp", jar, "-d", folder, *names)
 
-compile_java("tests", *(app / (n + ".java") for n in ("Test", "Aim", "AimTest", "IrPair", "Pad", "Cal", "Pin")))
+compile_java("tests", *(app / (n + ".java") for n in ("Test", "Aim", "AimTest", "RemotePrefs", "RemotePrefsTest", "IrPair", "Pad", "Cal", "Pin")))
 run("java", "-cp", "tests", "fr.thor.wiilien.Test")
 if "--test" in sys.argv:
     sys.exit(0)

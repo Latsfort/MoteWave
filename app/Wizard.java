@@ -19,7 +19,10 @@ final class Wizard extends Dialog implements Runnable {
  Cal.Rest rest;
  long start,last;
  int na,ng;
- boolean recording,held;
+ boolean recording,held,tilt;
+ int candidate;
+ long stableFrom;
+ String gesture(){return tilt&&step==2?moves[3]:moves[step];}
  float[] angle=new float[3];
  float x,y;
  String notice="";
@@ -85,7 +88,7 @@ final class Wizard extends Dialog implements Runnable {
    }
    if(step==5){capture(f);return;}
    if(recording)return;
-   notice="";recording=true;start=f.time;last=f.time;
+   candidate=0;stableFrom=0;notice="";recording=true;start=f.time;last=f.time;
    na=f.na;ng=f.ng;rest=new Cal.Rest();Arrays.fill(angle,0);
  }
  void capture(Cal.Frame f){
@@ -120,25 +123,38 @@ final class Wizard extends Dialog implements Runnable {
      rest.add(f.g,f.a);
      if(elapsed<3000)return;
      recording=false;
-     Cal c=rest.finish(f.gyro);
-     if(f.na==0||(f.gyro&&f.ng==ng)){notice="Capteur sans données. Reconnecte la manette et réessaie.";return;}
+     tilt=f.mode==Aim.TILT||!f.gyro||f.ng==ng;
+     Cal c=rest.finish(!tilt);
+     if(f.na==0||f.stale&&f.na==na&&f.ng==ng){notice="Capteur sans données. Reconnecte la manette et réessaie.";return;}
      if(rest.mean[5]<-65){notice="Retourne la manette. Le bouton A doit être visible, vers le plafond.";return;}
      if(Math.abs(rest.mean[3])>35||Math.abs(rest.mean[4])>35){notice="Manette inclinée. Pose-la sur une surface horizontale.";return;}
      if(c==null){notice="Mesure instable. Laisse la manette immobile puis réessaie.";return;}
-     c.signs=Cal.manual(Bridge.axes,slot);
+     c.signs=f.manualSigns;c.tiltSigns=f.manualTilt;
      if(f.current!=null){
-       Cal old=f.current;c.signs=old.signs;c.sensitivity=old.sensitivity;
+       Cal old=f.current;c.signs=old.signs;c.tiltSigns=old.tiltSigns;c.sensitivity=old.sensitivity;
        c.cx=old.cx;c.cy=old.cy;c.sx=old.sx;c.sy=old.sy;
      }
-     draft=c;go(f.gyro?1:4);return;
+     draft=c;go(1);return;
    }
+   if(tilt){
+     int dir=Cal.tiltDirection(f.a,draft,step);
+     if(dir!=candidate){candidate=dir;stableFrom=f.time;}
+     if(dir!=0&&elapsed>=200&&f.time-stableFrom>=160){
+       draft.tiltSigns=RemotePrefs.set(draft.tiltSigns,step==1?4:1,dir<0);
+       go(step==1?2:4);
+     }else if(elapsed>6000){
+       recording=false;notice="Repars à plat, puis maintiens le geste une seconde. "+gesture();
+     }
+     return;
+   }
+   if(!f.gyro){recording=false;notice="MotionPlus déconnecté. Recommence le calibrage au repos.";return;}
    int a=axis[step];
    for(int j=0;j<3;j++)angle[j]+=(f.g[j]-draft.zero[j])/167.564f*dt;
    int dir=Cal.direction(angle,a);
    if(dir!=0&&elapsed>=120){
      draft.signs=(draft.signs&~(1<<a))|(dir<0?1<<a:0);
      go(step+1);
-   }else if(elapsed>4000){recording=false;notice="Geste non reconnu. Touche Mesurer puis fais ce geste   •   "+moves[step];}
+   }else if(elapsed>4000){recording=false;notice="Geste non reconnu. Touche Mesurer puis fais ce geste   •   "+gesture();}
  }
  void render(Cal.Frame f,float dt){
    if(step<4){
@@ -149,7 +165,13 @@ final class Wizard extends Dialog implements Runnable {
      held=f.held;return;
    }
    Cal c=draft;
-   int bits=c==null?Cal.manual(Bridge.axes,slot):c.signs;
+   if(tilt&&step==4&&f.source!=Aim.IR){
+     float ax=(f.a[0]-c.flat[0])/c.flat[2],ay=(f.a[1]-c.flat[1])/c.flat[2];
+     scope.px=Aim.limit(Aim.tilt(ax)*((c.tiltSigns&1)!=0?-1:1));
+     scope.py=Aim.limit(Aim.tilt(ay)*((c.tiltSigns&4)!=0?1:-1));
+     scope.valid=true;scope.invalidate();return;
+   }
+   int bits=c.signs;
    float gain=Bridge.gain*(c==null?1:c.sensitivity);
    for(int j=0;j<3;j+=2){
      float v=step>=4?(f.g[j]-c.zero[j])/167.564f:f.rate[j];
@@ -182,21 +204,22 @@ final class Wizard extends Dialog implements Runnable {
      render(f,Math.min(.08f,dt));
    }
    boolean test=step==-1,review=step==4,aim=step==5;
-   String label=test?"Test en direct":review?"Vérification":aim?"Visée • "+(target+1)+"/5":step==0?"Repos":"Geste "+step+"/3";
+   String label=test?"Test en direct":review?"Vérification":aim?"Visée • "+(target+1)+"/5":step==0?"Repos":(tilt?"Inclinaison "+step+"/2":"MotionPlus "+step+"/3");
    title.setText("J"+(slot+1)+"   •   "+id.substring(id.length()-5)+"     "+label);
    String help=test?"Visée • "+Aim.names[f.source]+"   /   A recentre le gyro ou l’inclinaison.":review?
-     "Teste les gestes. A recentre l’aperçu gyro. Les changements attendent ta validation.":aim?
+     (tilt?"Teste l’inclinaison. Enregistre pour utiliser les axes mesurés.":"Teste les gestes. A recentre l’aperçu gyro. Enregistre pour valider."):aim?
      "Vise le "+targets[target]+" de la zone de jeu et appuie sur A.":step==0?
      (f.a[2]<-65?"Retourne la Wiimote, bouton A vers le plafond et gâchette B côté table.":"Pose la Wiimote à plat, bouton A vers le plafond, pendant 3 secondes."):
-     (recording?"Maintenant   •   ":"Pars à plat, touche Mesurer puis fais ce geste   •   ")+moves[step];
+     (recording?"Maintenant   •   ":"À plat, touche Mesurer   •   ")+gesture()+(tilt?" et garde la position.":"");
    hint.setText(notice.isEmpty()?help:notice+"  "+(aim?help:""));
    String detail=f.tracked?"IR • 2 points":"IR • "+f.points+" point(s)"+(f.gyro?"   /   Gyroscope":"");
-   if(review)detail=String.format(Locale.FRANCE,"Zone morte H/V %.2f / %.2f °/s   •   Gain %.0f %%",draft.dead[0],draft.dead[2],100*draft.sensitivity);
-   else if(recording)detail=step==0?"Repos   "+Math.min(100,(f.time-start)/30)+" %":"Mouvement   "+Math.round(angle[axis[step]])+"°";
+   if(review&&tilt)detail="Axes mesurés par inclinaison"+(f.mode==Aim.GYRO?" • Choisis Automatique si MotionPlus est absent.":"");
+   else if(review)detail=String.format(Locale.FRANCE,"Zone morte H/V %.2f / %.2f °/s   •   Gain %.0f %%",draft.dead[0],draft.dead[2],100*draft.sensitivity);
+   else if(recording)detail=step==0?"Repos   "+Math.min(100,(f.time-start)/30)+" %":tilt?"Inclinaison • maintiens la position":"Mouvement   "+Math.round(angle[axis[step]])+"°";
    else if(test&&f.gyro)detail+=String.format(Locale.FRANCE,"   •   H %.1f   V %.1f °/s",f.rate[0],f.rate[2]);
    stats.setText(detail+"     •     Boutons   "+(f.buttons.isEmpty()?"—":f.buttons));
    side.setText(test?"Vibrer":review?"Recommencer":aim?"Retour":"Annuler");
-   extra.setVisibility((test?f.current!=null:review?f.pointing&&(f.source==Aim.IR||f.source==Aim.GYRO):step>0&&!recording)?View.VISIBLE:View.GONE);
+   extra.setVisibility((test?f.current!=null:review?f.pointing&&(f.source==Aim.IR||(!tilt&&f.source==Aim.GYRO)):step>0&&!recording)?View.VISIBLE:View.GONE);
    extra.setText(test?"Retirer":review?(f.source==Aim.IR?"Visée IR":"Visée gyro"):aim?"Reprendre":"Passer les axes");
    next.setEnabled(!recording);
    next.setText(test?"Calibrer":review?"Enregistrer":aim?"Capturer":recording?"Mesure…":"Mesurer");

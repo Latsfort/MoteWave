@@ -30,7 +30,11 @@ Choisis **Test et calibrage → Calibrer → Mesurer**. Laisse la manette immobi
 
 Pour ajuster la visée, place-toi à ta distance habituelle. Vise le centre puis les quatre coins dans l’ordre indiqué et presse A à chaque cible. Vérifie le résultat avant **Enregistrer**. **Fermer** annule les mesures en cours. **Retirer** supprime le calibrage et réactive les réglages manuels.
 
-Le calibrage suit la manette si son identifiant Bluetooth est disponible. Les réglages manuels suivent la place. Dans Dolphin, vise le centre et maintiens 1 + 2 une seconde pour recentrer le pointeur gyro. Les touches sont également reçues par le jeu.
+Le calibrage suit la manette si son identifiant Bluetooth est disponible. Les réglages manuels suivent le même identifiant. La 0.14.1 oublie les anciennes inversions par place. Règle-les à nouveau si nécessaire. En mode inclinaison ou sans données gyro, lève la pointe puis incline le bord droit vers le bas. Maintiens chaque position une seconde.
+
+**Joueurs → Détails → Réinitialiser** efface les axes, la visée et le calibrage d’une seule manette. **Effacer les manettes mémorisées** retire les réglages de toutes les manettes et leurs places. **Réglages → Tout réinitialiser** arrête aussi le relais et efface les préférences, y compris l’adresse Bluetooth de la console. Les associations Android et les profils Dolphin restent intacts.
+
+Dans Dolphin, vise le centre et maintiens 1 + 2 une seconde pour recentrer le pointeur gyro. Les touches sont également reçues par le jeu.
 
 ## Dépannage
 

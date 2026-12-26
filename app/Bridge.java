@@ -16,21 +16,31 @@ public class Bridge extends Service {
  static native int exclusive(int fd,int enabled);
  static native int readIr(int fd,int axis);
  static volatile boolean active,visible;
- static volatile int axes;
+ static final Object slotLock=new Object();
+ static volatile long epoch;
+ final long generation=epoch;
+ static final Set<String> resetIds=ConcurrentHashMap.newKeySet();
+ final Map<String,String> temporary=new HashMap<>();
+ static void clearRuntime(){
+   epoch++;
+   centerRequest.set(null);move.set(-1);buzz.set(-1);watch=-1;resetIds.clear();
+   for(int i=0;i<4;i++)live.set(i,null);
+   cards=new String[4];status="Relais arrêté";
+ }
  static final AtomicReferenceArray<Cal.Frame> live=new AtomicReferenceArray<>(4);
  static volatile int watch=-1;
  static final AtomicReference<String> centerRequest=new AtomicReference<>();
- static String modeKey(String id){return "aim14."+id;}
- static String key(String id){return "cal11."+id;}
+ static String modeKey(String id){return RemotePrefs.mode(id);}
+ static String key(String id){return RemotePrefs.calibration(id);}
  static void loadAxes(SharedPreferences prefs){
    Pad.drift=prefs.getBoolean("drift",true);
    Pad.shortcut=prefs.getInt("shortcut",0);
    auto=prefs.getBoolean("auto",true);
    gain=prefs.getFloat("gain",1.15f);accGain=prefs.getFloat("acc",1f);
-   // Lower four bits: yaw by Dolphin slot. Upper four bits: pitch.
-   int initial=1|(prefs.getBoolean("pitch",true)?240:0);
-   axes=prefs.getInt("axes14",prefs.contains("axes")?Cal.migrate(prefs.getInt("axes",initial)):0xff);
-   if(!prefs.contains("axes14"))prefs.edit().putInt("axes14",axes).apply();
+   // Slot masks can belong to a different remote. Never import them as device settings.
+   SharedPreferences.Editor cleanup=prefs.edit();
+   for(String k:prefs.getAll().keySet())if(RemotePrefs.legacy(k))cleanup.remove(k);
+   cleanup.apply();
  }
  static volatile float gain=1.15f,accGain=1;
  static volatile String status="Relais arrêté";
@@ -101,6 +111,15 @@ public class Bridge extends Service {
    nm.createNotificationChannel(new NotificationChannel("low","Piles faibles",NotificationManager.IMPORTANCE_DEFAULT));
    lastNote="";startForeground(17,note("Recherche des manettes…"));
    prefs=getSharedPreferences("motion",0);loadAxes(prefs);
+   if(worker==null){
+     SharedPreferences.Editor cleanup=prefs.edit();
+     for(String k:prefs.getAll().keySet())if(k.contains(".temp-")&&RemotePrefs.remoteData(k))cleanup.remove(k);
+     for(int j=0;j<4;j++){
+       String saved=prefs.getString("slot"+j,"");
+       if(!android.bluetooth.BluetoothAdapter.checkBluetoothAddress(saved))cleanup.remove("slot"+j);
+     }
+     cleanup.apply();
+   }
    if(!listening){
      IntentFilter events=new IntentFilter(Intent.ACTION_SCREEN_ON);
      events.addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED);
@@ -168,6 +187,16 @@ public class Bridge extends Service {
    }
    Collections.sort(ids);
    if(ids.size()==result.size())for(int k=0;k<ids.size();k++)result.get(k).androidId=ids.get(k);
+   // Kernel device numbers can be reused. Unknown addresses stay session-local.
+   temporary.keySet().retainAll(found.keySet());
+   Set<String> seen=new HashSet<>();
+   for(Group g:result){
+     if(!android.bluetooth.BluetoothAdapter.checkBluetoothAddress(g.id)||g.id.equals("00:00:00:00:00:00")||g.id.equals("02:00:00:00:00:00")||!seen.add(g.id)){
+       String name=g.root.getName();
+       if(!temporary.containsKey(name))temporary.put(name,"temp-"+UUID.randomUUID());
+       g.id=temporary.get(name);
+     }
+   }
    return result;
  }
  final byte[] buf=new byte[24*128];
@@ -177,6 +206,14 @@ public class Bridge extends Service {
    int repairs;
    void repair(long now){
      if(now<nextRepair||now-started<4500)return;
+     if(!hasGyro&&group.path[2]!=null){
+       nextRepair=now+6000;
+       try{
+         fd[2]=Os.open(group.path[2],OsConstants.O_RDONLY|OsConstants.O_NONBLOCK|OsConstants.O_CLOEXEC,0);
+         hasGyro=true;reset(now);
+       }catch(Exception ignored){}
+       return;
+     }
      boolean staleA=now-lastAcc>4000,staleG=hasGyro&&now-lastGyro>4000;
      if(!staleA&&!staleG){repairs=0;return;}
      nextRepair=now+Math.min(60000,6000L<<Math.min(4,repairs++));
@@ -191,24 +228,18 @@ public class Bridge extends Service {
      android.util.Log.i("WiiDSU","J"+(slot+1)+" reprise capteurs "+repairs);
    }
    long nextFrame,nextProfile;
-   String stored;
+   final RemotePrefs profileState=new RemotePrefs();
    void profile(long now){
      if(now>=nextProfile){
-       nextProfile=now+180;
-       aim.mode=prefs.getInt(modeKey(group.id),Aim.AUTO);
-       String s=prefs.getString(key(group.id),null);
-       if(!Objects.equals(stored,s)){
-         stored=s;cal=Cal.read(s);aim.reset();
-         if(cal!=null){
-           System.arraycopy(cal.zero,0,bias,0,3);
-           Arrays.fill(filtered,0);
-         }else reset(now);
-       }
+       nextProfile=now+120;
+       boolean fresh=resetIds.remove(group.id);
+       profileState.load(this,group.id,prefs.getAll(),now,fresh);
+       if(fresh){attempts=0;nextAttempt=0;nextRepair=0;}
      }
    }
    void publish(long now){
      String request=centerRequest.get();
-     point(now,gain,axes,group.id.equals(request)&&centerRequest.compareAndSet(request,null));
+     point(now,gain,group.id.equals(request)&&centerRequest.compareAndSet(request,null));
      if(now>=nextFrame){
        nextFrame=now+(watch==slot?16:visible?32:350);
        live.set(slot,new Cal.Frame(this,group.id,now));
@@ -342,7 +373,10 @@ public class Bridge extends Service {
    if(promote>0&&promote<4&&players[promote]!=null){
      String first=players[promote].group.id;
      String old=players[0]==null?prefs.getString("slot0",""):players[0].group.id;
-     prefs.edit().putString("slot0",first).putString("slot"+promote,old).apply();
+     synchronized(slotLock){
+       if(done||generation!=epoch)return;
+       prefs.edit().putString("slot0",first).putString("slot"+promote,old).apply();
+     }
      drop(promote);drop(0);scan(now);return;
    }
    String[] saved=new String[4];
@@ -355,7 +389,10 @@ public class Bridge extends Service {
      it.remove();
      try{
        Player p=new Player(g,slot,now);players[slot]=p;
-       prefs.edit().putString("slot"+slot,g.id).apply();saved[slot]=g.id;
+       synchronized(slotLock){
+         if(done||generation!=epoch)return;
+         prefs.edit().putString("slot"+slot,g.id).apply();saved[slot]=g.id;
+       }
      }catch(Exception|LinkageError e){problems[slot]="J"+(slot+1)+" • ouverture impossible ("+e.getClass().getSimpleName()+")";}
    }
  }
@@ -388,7 +425,7 @@ public class Bridge extends Service {
        if(p==null){
          byte[] bytes=Pad.header(i,channel,true,false,-1);Pad.finish(bytes);sock.send(ByteBuffer.wrap(bytes),dest[i]);dest[i]=null;continue;
        }
-       sock.send(ByteBuffer.wrap(p.data(channel,SystemClock.elapsedRealtimeNanos()/1000,gain,axes)),dest[i]);
+       sock.send(ByteBuffer.wrap(p.data(channel,SystemClock.elapsedRealtimeNanos()/1000,gain)),dest[i]);
        p.packets++;
      }
    }
@@ -397,7 +434,7 @@ public class Bridge extends Service {
    String end="Relais arrêté";
    try(Server main=new Server(0)){
      long scanAt=0,display=0,report=0;
-     while(!done){
+     while(!done&&generation==epoch){
        long now=SystemClock.elapsedRealtime();
        if(wake){
          wake=false;scanAt=0;

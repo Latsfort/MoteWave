@@ -4,7 +4,7 @@
 
 Use real Wii Remotes with Dolphin on Android over built-in Bluetooth. MoteWave reads buttons and motion sensors through Android’s Wii Remote driver and sends them to Dolphin on the same device.
 
-**[Download the APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-0.14.0.apk)** · [Dolphin profiles](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-Dolphin-0.14.0.zip) · [Installation guide](docs/installation.md) · [Build from source](BUILD.md) · [Français](README.fr.md)
+**[Download the APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.1/MoteWave-0.14.1.apk)** · [Dolphin profiles](https://github.com/Latsfort/MoteWave/releases/download/v0.14.1/MoteWave-Dolphin-0.14.1.zip) · [Installation guide](docs/installation.md) · [Build from source](BUILD.md) · [Français](README.fr.md)
 
 **New in 0.14** — Load **MoteWave J1 Universal** for player 1 and the matching Universal profile for each other player. Switch pointing modes in **Joueurs → Visée** (Players → Pointing). Auto prefers the IR bar, then MotionPlus, then tilt.
 

@@ -28,6 +28,8 @@ Choose **Barre IR** for a powered sensor bar, **MotionPlus** for gyro pointing w
 
 Open **Test et calibrage → Calibrer → Mesurer** (Test and calibration → Calibrate → Measure). Hold the remote still for three seconds. Before each gesture, return to a level position, tap **Mesurer**, then follow the prompt.
 
+With MotionPlus, follow all three prompts. In tilt mode or when gyro data is unavailable, skip the middle gesture and hold each of the other two positions for a second.
+
 | Prompt | Gesture |
 | --- | --- |
 | Lève la pointe | Raise the front of the remote. |
@@ -38,7 +40,11 @@ Press A to recenter the gyro preview. To adjust pointing, stand at your usual pl
 
 Check the preview before tapping **Enregistrer** (Save). **Fermer** (Close) cancels the current measurements. **Retirer** (Remove) clears the saved calibration and restores manual settings.
 
-Calibration follows the remote when Android provides a stable Bluetooth identifier. Manual settings follow the player slot. In Dolphin, aim at the center and hold **1 + 2** for one second to recenter gyro pointing. The game also receives those button presses.
+Calibration follows the remote when Android provides a stable Bluetooth identifier. Manual axis settings now follow the same identifier. Version 0.14.1 drops old slot overrides. Reapply any manual inversions once. Without a stable identifier, changes are temporary.
+
+To start over with one remote, open **Joueurs → Détails → Réinitialiser** (Players → Details → Reset). This clears its calibration, axes and pointing mode. **Effacer les manettes mémorisées** (Forget remembered remotes) clears all remote settings and player assignments. **Réglages → Tout réinitialiser** (Settings → Reset all) also stops the relay and clears app preferences, including the console’s Bluetooth address. Android Bluetooth pairings and Dolphin profiles stay intact.
+
+In Dolphin, aim at the center and hold **1 + 2** for one second to recenter gyro pointing. The game also receives those button presses.
 
 ## Troubleshooting
 

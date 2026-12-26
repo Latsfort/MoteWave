@@ -4,7 +4,7 @@
 
 Jouez à Dolphin sur Android avec de vraies Wiimotes et le Bluetooth intégré. MoteWave lit les entrées que le pilote Android expose et les transmet à Dolphin sur la console. L’interface est en français.
 
-**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-0.14.0.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.14.0/MoteWave-Dolphin-0.14.0.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
+**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.14.1/MoteWave-0.14.1.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.14.1/MoteWave-Dolphin-0.14.1.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
 
 **Version 0.14** — Charge une fois le profil **MoteWave J1 Universal** pour J1 et le numéro correspondant pour chaque autre joueur. Change ensuite de visée dans **Joueurs → Visée**. Le mode automatique privilégie la barre IR, puis MotionPlus, puis l’inclinaison.
 

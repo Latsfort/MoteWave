@@ -129,8 +129,9 @@ class Desk {
    Cal.Frame f=Bridge.live.get(j);
    if(f==null){m.show(1);return;}
    AlertDialog.Builder b=new AlertDialog.Builder(m).setTitle("Manette J"+(j+1))
-     .setMessage(Bridge.cards[j]+"\n\n"+(f.current==null?"Réglages manuels":"Calibrage personnalisé")+"\n"+(f.rested?"Gyroscope stable":"Gyroscope en observation"))
+     .setMessage((f.id.startsWith("temp-")?"Identifiant temporaire • réglages limités à cette connexion.\n":"")+Bridge.cards[j]+"\n\n"+(f.current==null?"Réglages manuels":"Calibrage personnalisé")+"\n"+(f.rested?"Gyroscope stable":"Gyroscope en observation"))
      .setNegativeButton("Fermer",null);
+   b.setNeutralButton("Réinitialiser",(d,w)->m.resetOne(f));
    if(j>0)b.setPositiveButton("Passer en J1",(a,x)->new AlertDialog.Builder(m).setTitle("Échanger les places ?").setMessage("Pose les manettes à plat. La visée suit la manette. Les moteurs de Dolphin restent liés aux places.")
      .setPositiveButton("Échanger",(e,y)->Bridge.move.set(j)).setNegativeButton("Annuler",null).show());
    b.show();
