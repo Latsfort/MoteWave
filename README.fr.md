@@ -4,7 +4,7 @@
 
 Jouez à Dolphin sur Android avec de vraies Wiimotes et le Bluetooth intégré. MoteWave lit les entrées que le pilote Android expose et les transmet à Dolphin sur la console. L’interface est en français.
 
-**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.13.0/MoteWave-0.13.0.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.13.0/MoteWave-Dolphin-0.13.0.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
+**[Télécharger l’APK](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-0.13.1.apk)** · [Profils Dolphin](https://github.com/Latsfort/MoteWave/releases/download/v0.13.1/MoteWave-Dolphin-0.13.1.zip) · [Guide en français](docs/installation.fr.md) · [English](README.md) · [Compilation](BUILD.md)
 
 ## Compatibilité
 

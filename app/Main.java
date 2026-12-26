@@ -114,7 +114,7 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
    hot.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Recentrer dans Dolphin").setSingleChoiceItems(names,Pad.shortcut,(d,i)->{
      prefs.edit().putInt("shortcut",i).apply();Pad.shortcut=i;hot.setText("Recentrage gyro   /   "+names[i]);d.dismiss();
    }).show());
-   line("Avec le profil gyro 0.13.0, vise le centre puis maintiens le raccourci. Le jeu reçoit aussi les touches.",14,muted);
+   line("Avec le profil gyro 0.13.1, vise le centre puis maintiens le raccourci. Le jeu reçoit aussi les touches.",14,muted);
    CheckBox alerts=new CheckBox(this);alerts.setText("Alerte à 20 % de piles");alerts.setChecked(prefs.getBoolean("alerts",true));add(page,alerts);
    alerts.setOnCheckedChangeListener((v,x)->prefs.edit().putBoolean("alerts",x).apply());
    button(page,"Notifications de batterie",false,()->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName())));
@@ -126,7 +126,7 @@ public class Main extends Activity implements InputManager.InputDeviceListener {
      prefs.edit().remove("host").remove("known").remove("slot0").remove("slot1").remove("slot2").remove("slot3").apply();
      host.setText("");armed=null;reply=null;chosen=null;quick.setVisibility(View.GONE);listen.setVisibility(View.GONE);knownList.removeAllViews();
    }).setNegativeButton("Annuler",null).show());
-   line("MoteWave 0.13.0   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
+   line("MoteWave 0.13.1   •   Les moteurs de jeu utilisent les sorties Android de Dolphin. Connecte J1 avant J2.",14,muted);
    page=sections[1];
    line("Associer une manette",18,white);
    status=line("Appuie sur A pour réveiller une Wiimote connue.",15,teal);

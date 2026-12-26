@@ -16,7 +16,7 @@ jdk = Path(os.environ["JAVA_HOME"]) / "bin"
 sdk = Path(os.environ["ANDROID_SDK_ROOT"])
 tools = Path(os.environ.get("ANDROID_BUILD_TOOLS", sdk / "build-tools/35.0.0"))
 jar = Path(os.environ.get("ANDROID_JAR", sdk / "platforms/android-35/android.jar"))
-version = "0.13.0"
+version = "0.13.1"
 
 def run(exe, *args):
     folder = tools if exe in ("zipalign", "aapt2") else jdk
