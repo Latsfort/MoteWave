@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230">
+<title>MoteWave · Android Bluetooth motion bridge</title>
+<defs><linearGradient id="bg"><stop stop-color="#0a1221"/><stop offset="1" stop-color="#202b49"/></linearGradient><linearGradient id="w"><stop stop-color="#49e6da"/><stop offset="1" stop-color="#ac9aff"/></linearGradient></defs>
+<rect width="1000" height="230" rx="28" fill="url(#bg)"/>
+<g fill="none" stroke="url(#w)" stroke-width="4" stroke-linecap="round">
+<path opacity=".2" d="M512 140 Q620 15 714 123 T959 90"/>
+<path opacity=".42" d="M512 110 Q650 225 739 108 T959 136"/>
+<path d="M512 118 H587 Q617 118 631 92 T670 123 T714 104 T748 135 T786 115 Q820 18 843 99 T890 118 H959"/>
+</g>
+<g transform="translate(52 43) scale(2.25)"><rect width="64" height="64" rx="17" fill="#49e6da"/><g transform="rotate(22 32 32)"><rect x="21" y="10" width="22" height="44" rx="6" fill="#0b1425"/><path d="M26 22h12M32 16v12M28 47h8" stroke="#49e6da" stroke-width="3"/><circle cx="32" cy="36" r="4" fill="#49e6da"/></g></g>
+<g font-family="DejaVu Sans,Arial,sans-serif"><text x="226" y="116" fill="white" font-size="46" font-weight="bold">MoteWave</text><text x="229" y="151" fill="#a8c0df" font-size="17">Bluetooth · Android · Dolphin</text></g>
+</svg>
